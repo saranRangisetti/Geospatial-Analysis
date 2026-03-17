@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QGIS Specialists Survey</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <h1>QGIS Specialists Survey</h1>
+      <p class="subtitle">AI Research Project — Eligibility Assessment</p>
+    </div>
+  </header>
+
+  <main class="container">
+    {% if errors %}
+    <div class="error-banner">
+      <strong>Please fix the following errors:</strong>
+      <ul>
+        {% for error in errors %}
+        <li>{{ error }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <!-- Progress Bar -->
+    <div class="progress-wrapper">
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progressBar"></div>
+      </div>
+      <span class="progress-label" id="progressLabel">Section 1 of 7</span>
+    </div>
+
+    <form id="surveyForm" action="/submit" method="POST" novalidate>
+
+      <!-- Section 1: Personal Info -->
+      <div class="card survey-section" data-section="1">
+        <div class="card-header">
+          <span class="section-badge">1</span>
+          <h2>Personal Information</h2>
+        </div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="full_name">Full Name <span class="required">*</span></label>
+              <input type="text" id="full_name" name="full_name"
+                     value="{{ form_data.get('full_name', '') if form_data else '' }}"
+                     placeholder="Jane Smith" required />
+              <span class="field-error" id="err_full_name"></span>
+            </div>
+            <div class="form-group">
+              <label for="email">Email Address <span class="required">*</span></label>
+              <input type="email" id="email" name="email"
+                     value="{{ form_data.get('email', '') if form_data else '' }}"
+                     placeholder="jane@example.com" required />
+              <span class="field-error" id="err_email"></span>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="country">Country <span class="required">*</span></label>
+              <input type="text" id="country" name="country"
+                     value="{{ form_data.get('country', '') if form_data else '' }}"
+                     placeholder="e.g. United States" required />
+              <span class="field-error" id="err_country"></span>
+            </div>
+            <div class="form-group">
+              <label for="phone">Phone Number <span class="optional">(optional)</span></label>
+              <input type="tel" id="phone" name="phone"
+                     value="{{ form_data.get('phone', '') if form_data else '' }}"
+                     placeholder="+1 555 000 0000" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 2: QGIS Experience -->
+      <div class="card survey-section" data-section="2">
+        <div class="card-header">
+          <span class="section-badge">2</span>
+          <h2>QGIS Experience</h2>
+        </div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="years_experience">Years of QGIS Experience <span class="required">*</span></label>
+              <select id="years_experience" name="years_experience" required>
+                <option value="">— Select —</option>
+                <option value="less_than_1" {% if form_data and form_data.get('years_experience') == 'less_than_1' %}selected{% endif %}>Less than 1 year</option>
+                <option value="1_2" {% if form_data and form_data.get('years_experience') == '1_2' %}selected{% endif %}>1–2 years</option>
+                <option value="3_5" {% if form_data and form_data.get('years_experience') == '3_5' %}selected{% endif %}>3–5 years</option>
+                <option value="6_10" {% if form_data and form_data.get('years_experience') == '6_10' %}selected{% endif %}>6–10 years</option>
+                <option value="10_plus" {% if form_data and form_data.get('years_experience') == '10_plus' %}selected{% endif %}>10+ years</option>
+              </select>
+              <span class="field-error" id="err_years_experience"></span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Proficiency Level <span class="required">*</span></label>
+            <div class="radio-group">
+              {% set prof = form_data.get('proficiency_level', '') if form_data else '' %}
+              <label class="radio-label">
+                <input type="radio" name="proficiency_level" value="beginner" {% if prof == 'beginner' %}checked{% endif %} required />
+                <span class="radio-custom"></span>
+                Beginner — basic map viewing and layer management
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="proficiency_level" value="intermediate" {% if prof == 'intermediate' %}checked{% endif %} />
+                <span class="radio-custom"></span>
+                Intermediate — spatial analysis, styling, some automation
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="proficiency_level" value="advanced" {% if prof == 'advanced' %}checked{% endif %} />
+                <span class="radio-custom"></span>
+                Advanced — complex workflows, Python scripting, plugin development
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="proficiency_level" value="expert" {% if prof == 'expert' %}checked{% endif %} />
+                <span class="radio-custom"></span>
+                Expert — enterprise deployments, custom algorithms, training others
+              </label>
+            </div>
+            <span class="field-error" id="err_proficiency_level"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 3: Skills -->
+      <div class="card survey-section" data-section="3">
+        <div class="card-header">
+          <span class="section-badge">3</span>
+          <h2>Geospatial Skills</h2>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label>Which geospatial tasks do you regularly perform? <span class="required">*</span></label>
+            <p class="hint">Select all that apply.</p>
+            <div class="checkbox-grid">
+              {% set sel_skills = form_data.getlist('skills') if form_data else [] %}
+              <label class="checkbox-label">
+                <input type="checkbox" name="skills" value="vector_analysis" {% if 'vector_analysis' in sel_skills %}checked{% endif %} />
+                <span class="checkbox-custom"></span>
+                Vector Analysis
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="skills" value="raster_processing" {% if 'raster_processing' in sel_skills %}checked{% endif %} />
+                <span class="checkbox-custom"></span>
+                Raster Processing
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="skills" value="digitizing" {% if 'digitizing' in sel_skills %}checked{% endif %} />
+                <span class="checkbox-custom"></span>
+                Digitizing &amp; Georeferencing
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="skills" value="spatial_sql" {% if 'spatial_sql' in sel_skills %}checked{% endif %} />
+                <span class="checkbox-custom"></span>
+                Spatial SQL / Databases
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="skills" value="cartography" {% if 'cartography' in sel_skills %}checked{% endif %} />
+                <span class="checkbox-custom"></span>
+                Cartography &amp; Map Design
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="skills" value="remote_sensing" {% if 'remote_sensing' in sel_skills %}checked{% endif %} />
+                <span class="checkbox-custom"></span>
+                Remote Sensing &amp; Imagery
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="skills" value="network_analysis" {% if 'network_analysis' in sel_skills %}checked{% endif %} />
+                <span class="checkbox-custom"></span>
+                Network Analysis
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="skills" value="3d_visualization" {% if '3d_visualization' in sel_skills %}checked{% endif %} />
+                <span class="checkbox-custom"></span>
+                3D Visualization
+              </label>
+            </div>
+            <span class="field-error" id="err_skills"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 4: Tools & Plugins -->
+      <div class="card survey-section" data-section="4">
+        <div class="card-header">
+          <span class="section-badge">4</span>
+          <h2>Tools &amp; Plugins</h2>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label>Which plugins or tools do you use? <span class="optional">(optional)</span></label>
+            <p class="hint">Select all that apply.</p>
+            <div class="checkbox-grid">
+              {% set sel_plugins = form_data.getlist('plugins') if form_data else [] %}
+              <label class="checkbox-label">
+                <input type="checkbox" name="plugins" value="gdal" {% if 'gdal' in sel_plugins %}checked{% endif %} />
+                <span class="checkbox-custom"></span>
+                GDAL / OGR
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="plugins" value="postgis" {% if 'postgis' in sel_plugins %}checked{% endif %} />
+                <span class="checkbox-custom"></span>
+                PostGIS
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="plugins" value="quickmapservices" {% if 'quickmapservices' in sel_plugins %}checked{% endif %} />
+                <span class="checkbox-custom"></span>
+                QuickMapServices
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="plugins" value="semi_automatic" {% if 'semi_automatic' in sel_plugins %}checked{% endif %} />
+                <span class="checkbox-custom"></span>
+                Semi-Automatic Classification
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="plugins" value="qfield" {% if 'qfield' in sel_plugins %}checked{% endif %} />
+                <span class="checkbox-custom"></span>
+                QField / QFieldCloud
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="plugins" value="processing_toolbox" {% if 'processing_toolbox' in sel_plugins %}checked{% endif %} />
+                <span class="checkbox-custom"></span>
+                Processing Toolbox
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="plugins" value="grass" {% if 'grass' in sel_plugins %}checked{% endif %} />
+                <span class="checkbox-custom"></span>
+                GRASS GIS
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="plugins" value="point_cloud" {% if 'point_cloud' in sel_plugins %}checked{% endif %} />
+                <span class="checkbox-custom"></span>
+                Point Cloud Tools
+              </label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="plugins_other">Other tools / plugins</label>
+            <input type="text" id="plugins_other" name="plugins_other"
+                   value="{{ form_data.get('plugins_other', '') if form_data else '' }}"
+                   placeholder="e.g. WhiteboxTools, SAGA GIS, …" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 5: AI/ML Context -->
+      <div class="card survey-section" data-section="5">
+        <div class="card-header">
+          <span class="section-badge">5</span>
+          <h2>AI / ML Context</h2>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label>Have you used AI or ML in geospatial work? <span class="required">*</span></label>
+            <div class="radio-group">
+              {% set ai_exp = form_data.get('ai_experience', '') if form_data else '' %}
+              <label class="radio-label">
+                <input type="radio" name="ai_experience" value="none" {% if ai_exp == 'none' %}checked{% endif %} required />
+                <span class="radio-custom"></span>
+                No experience yet
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="ai_experience" value="basic" {% if ai_exp == 'basic' %}checked{% endif %} />
+                <span class="radio-custom"></span>
+                Basic — used pre-built tools or services
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="ai_experience" value="intermediate" {% if ai_exp == 'intermediate' %}checked{% endif %} />
+                <span class="radio-custom"></span>
+                Intermediate — trained or fine-tuned models
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="ai_experience" value="advanced" {% if ai_exp == 'advanced' %}checked{% endif %} />
+                <span class="radio-custom"></span>
+                Advanced — developed custom AI/ML pipelines
+              </label>
+            </div>
+            <span class="field-error" id="err_ai_experience"></span>
+          </div>
+          <div class="form-group">
+            <label for="ai_description">Describe your AI/ML geospatial experience <span class="optional">(optional)</span></label>
+            <textarea id="ai_description" name="ai_description" rows="4"
+                      placeholder="Briefly describe any AI/ML tools, frameworks, or projects you have worked on in a geospatial context…">{{ form_data.get('ai_description', '') if form_data else '' }}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 6: Availability -->
+      <div class="card survey-section" data-section="6">
+        <div class="card-header">
+          <span class="section-badge">6</span>
+          <h2>Availability</h2>
+        </div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="hours_per_week">Hours Available per Week <span class="required">*</span></label>
+              <select id="hours_per_week" name="hours_per_week" required>
+                <option value="">— Select —</option>
+                <option value="1_5" {% if form_data and form_data.get('hours_per_week') == '1_5' %}selected{% endif %}>1–5 hours</option>
+                <option value="5_10" {% if form_data and form_data.get('hours_per_week') == '5_10' %}selected{% endif %}>5–10 hours</option>
+                <option value="10_20" {% if form_data and form_data.get('hours_per_week') == '10_20' %}selected{% endif %}>10–20 hours</option>
+                <option value="20_plus" {% if form_data and form_data.get('hours_per_week') == '20_plus' %}selected{% endif %}>20+ hours</option>
+                <option value="full_time" {% if form_data and form_data.get('hours_per_week') == 'full_time' %}selected{% endif %}>Full-time (40 h)</option>
+              </select>
+              <span class="field-error" id="err_hours_per_week"></span>
+            </div>
+            <div class="form-group">
+              <label for="start_date">Earliest Start Date <span class="required">*</span></label>
+              <input type="date" id="start_date" name="start_date"
+                     value="{{ form_data.get('start_date', '') if form_data else '' }}"
+                     required />
+              <span class="field-error" id="err_start_date"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 7: Motivation -->
+      <div class="card survey-section" data-section="7">
+        <div class="card-header">
+          <span class="section-badge">7</span>
+          <h2>Motivation &amp; Portfolio</h2>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label for="motivation">Why are you interested in this AI research project? <span class="required">*</span></label>
+            <textarea id="motivation" name="motivation" rows="5"
+                      placeholder="Tell us what draws you to this project and how your QGIS expertise would contribute…" required>{{ form_data.get('motivation', '') if form_data else '' }}</textarea>
+            <span class="field-error" id="err_motivation"></span>
+          </div>
+          <div class="form-group">
+            <label for="portfolio_url">Portfolio / LinkedIn URL <span class="optional">(optional)</span></label>
+            <input type="url" id="portfolio_url" name="portfolio_url"
+                   value="{{ form_data.get('portfolio_url', '') if form_data else '' }}"
+                   placeholder="https://linkedin.com/in/yourprofile" />
+          </div>
+        </div>
+      </div>
+
+      <div class="submit-row">
+        <p class="privacy-note">Your responses are stored securely and used solely for research eligibility screening.</p>
+        <button type="submit" class="btn-submit" id="submitBtn">Submit Application</button>
+      </div>
+
+    </form>
+  </main>
+
+  <footer class="site-footer">
+    <p>&copy; 2026 QGIS AI Research Project. All rights reserved.</p>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/survey.js') }}"></script>
+</body>
+</html>
